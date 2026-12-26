@@ -1,0 +1,41 @@
+version: 2
+models:
+  - name: fct_orders
+    description: One row per order, reflecting latest effective source snapshot. Amounts are integer USD cents; not a financial ledger.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['pending', 'paid', 'cancelled', 'refunded']
+      - name: net_revenue_cents
+        data_tests: [not_null]
+      - name: latest_event_id
+        data_tests: [not_null]
+      - name: source_event_count
+        data_tests: [not_null]
+  - name: dim_customers
+    description: Registration and first conversion attributes plus lifetime order and net booking metrics.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: lifetime_net_revenue_cents
+        data_tests: [not_null]
+  - name: mart_daily_channel
+    description: Daily orders and booked revenue attributed to registration acquisition channel; amounts restate on late refunds.
+    columns:
+      - name: order_date
+        data_tests: [not_null]
+      - name: acquisition_channel
+        data_tests: [not_null]
+  - name: mart_customer_cohorts
+    description: Registration-month conversion and cumulative lifetime value by acquisition channel.

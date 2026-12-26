@@ -1,0 +1,39 @@
+version: 2
+sources:
+  - name: raw
+    schema: "{{ env_var('RAW_SCHEMA', 'raw') }}"
+    description: Immutable customer registrations and full order-state snapshots.
+    tables:
+      - name: customers
+        columns:
+          - name: customer_id
+            data_tests: [unique, not_null]
+          - name: registered_at
+            data_tests: [not_null]
+          - name: acquisition_channel
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['organic', 'paid_search', 'email', 'affiliate', 'direct']
+      - name: order_events
+        columns:
+          - name: event_id
+            data_tests: [unique, not_null]
+          - name: order_id
+            data_tests: [not_null]
+          - name: customer_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('raw', 'customers')
+                    field: customer_id
+          - name: effective_at
+            data_tests: [not_null]
+          - name: ingest_batch
+            data_tests: [not_null]
+          - name: status
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['pending', 'paid', 'cancelled', 'refunded']

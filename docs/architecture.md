@@ -1,5 +1,15 @@
 # Architecture and trade-offs
 
+## TL;DR
+
+The goal of this project is pretty simple: give a business numbers it can actually trust.
+
+Imagine an online store sends the same order to the data warehouse twice, or a refund shows up weeks after the original purchase. The reporting shouldn't double-count the sale, lose the refund, or require rebuilding everything from scratch.
+
+This platform handles those situations by keeping the original records, updating only the orders that have changed, and checking that the numbers agree across reports. It also makes it safe to retry a failed data load.
+
+The local version runs without cloud credentials, using synthetic data. The same modeling approach is designed for BigQuery. I've kept the example small enough to understand and test, and the sections below explain what I'd change to run it at production scale.
+
 ## 1. Separate arrival order from business chronology
 
 An API or webhook delivery is not a transaction ledger. Retries, network failures and delayed delivery cause events to arrive out of order. The immutable contract is an event ID plus a full snapshot of an order at its effective timestamp. The source does not supply an authoritative monotonically increasing version, so ordering uses effective time with event ID as a deterministic tie-breaker. A real source should provide a monotonic version for equal timestamps. Lexicographic event ID is a deterministic fallback, not proof of business precedence.
